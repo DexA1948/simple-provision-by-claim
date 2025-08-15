@@ -1,0 +1,23 @@
+{
+  "name": "aws-iot-provisioning-system",
+  "version": "1.0.0",
+  "description": "AWS IoT certificate provisioning system using claim certificates",
+  "main": "provisioning-server.js",
+  "scripts": {
+    "start": "node provisioning-server.js",
+    "dev": "nodemon provisioning-server.js"
+  },
+  "dependencies": {
+    "aws-sdk": "^2.1400.0",
+    "axios": "^1.11.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.3",
+    "express": "^4.18.2",
+    "mqtt": "^5.14.0"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"
+  },
+  "author": "",
+  "license": "MIT"
+}

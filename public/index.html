@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS IoT Certificate Provisioning</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .config-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+        
+        .provision-panel, .output-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e1e1;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .steps-container {
+            margin-top: 20px;
+        }
+        
+        .step {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            background: #f8f9fa;
+            border-left: 4px solid #dee2e6;
+            transition: all 0.3s;
+        }
+        
+        .step.success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        
+        .step.error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        
+        .step.started {
+            border-left-color: #ffc107;
+            background: #fff3cd;
+        }
+        
+        .step-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .step-data {
+            font-size: 12px;
+            color: #666;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+        
+        .output-section {
+            margin-bottom: 30px;
+        }
+        
+        .output-section h3 {
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #e1e1e1;
+            padding-bottom: 10px;
+        }
+        
+        .certificate-output {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            word-break: break-all;
+            white-space: pre-wrap;
+        }
+        
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .metadata-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        .metadata-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .metadata-value {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #333;
+            word-break: break-all;
+        }
+        
+        .download-btn {
+            background: #28a745;
+            margin-top: 10px;
+        }
+        
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>AWS IoT Certificate Provisioning System</h1>
+            <p>Using claim certificates to provision unique device certificates</p>
+            <div class="config-info" id="configInfo">
+                Loading configuration...
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="provision-panel">
+                <h2>Provision New Device</h2>
+                <form id="provisionForm">
+                    <div class="form-group">
+                        <label for="deviceId">Device ID</label>
+                        <input type="text" id="deviceId" placeholder="Enter unique device ID" required>
+                    </div>
+                    <button type="submit" id="provisionBtn">Start Provisioning</button>
+                </form>
+                
+                <div class="steps-container" id="stepsContainer" style="display: none;">
+                    <h3>Provisioning Steps:</h3>
+                    <div id="steps"></div>
+                </div>
+            </div>
+            
+            <div class="output-panel">
+                <h2>Provisioning Output</h2>
+                
+                <div id="loadingIndicator" style="display: none;">
+                    <div class="loader"></div>
+                    <p style="text-align: center;">Processing...</p>
+                </div>
+                
+                <div id="outputContent" style="display: none;">
+                    <div class="output-section">
+                        <h3>Device Metadata</h3>
+                        <div class="metadata-grid" id="metadataGrid"></div>
+                    </div>
+                    
+                    <div class="output-section">
+                        <h3>Device Certificate</h3>
+                        <div class="certificate-output" id="certificatePem"></div>
+                        <button class="download-btn" onclick="downloadCertificate('certificate')">Download Certificate</button>
+                    </div>
+                    
+                    <div class="output-section">
+                        <h3>Private Key</h3>
+                        <div class="certificate-output" id="privateKey"></div>
+                        <button class="download-btn" onclick="downloadCertificate('privateKey')">Download Private Key</button>
+                    </div>
+                    
+                    <div class="output-section">
+                        <h3>Public Key</h3>
+                        <div class="certificate-output" id="publicKey"></div>
+                        <button class="download-btn" onclick="downloadCertificate('publicKey')">Download Public Key</button>
+                    </div>
+                    
+                    <div class="output-section">
+                        <h3>Root CA Certificate</h3>
+                        <div class="certificate-output" id="rootCA"></div>
+                        <button class="download-btn" onclick="downloadCertificate('rootCA')">Download Root CA</button>
+                    </div>
+                </div>
+                
+                <div id="errorContent" style="display: none;">
+                    <div class="error-message" id="errorMessage"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let provisioningData = null;
+        
+        // Load configuration on page load
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                const config = await response.json();
+                document.getElementById('configInfo').innerHTML = `
+                    <strong>IoT Endpoint:</strong> ${config.iotEndpoint}<br>
+                    <strong>Region:</strong> ${config.region}<br>
+                    <strong>Template:</strong> ${config.templateName}
+                `;
+            } catch (error) {
+                document.getElementById('configInfo').innerHTML = `
+                    <span style="color: red;">Failed to load configuration: ${error.message}</span>
+                `;
+            }
+        }
+        
+        // Handle form submission
+        document.getElementById('provisionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const deviceId = document.getElementById('deviceId').value;
+            const button = document.getElementById('provisionBtn');
+            
+            // Reset UI
+            document.getElementById('outputContent').style.display = 'none';
+            document.getElementById('errorContent').style.display = 'none';
+            document.getElementById('stepsContainer').style.display = 'none';
+            document.getElementById('steps').innerHTML = '';
+            
+            // Show loading
+            document.getElementById('loadingIndicator').style.display = 'block';
+            button.disabled = true;
+            
+            try {
+                const response = await fetch('/api/provision', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ deviceId })
+                });
+                
+                const data = await response.json();
+                provisioningData = data;
+                
+                // Show provisioning steps
+                if (data.provisioningSteps && data.provisioningSteps.length > 0) {
+                    document.getElementById('stepsContainer').style.display = 'block';
+                    displaySteps(data.provisioningSteps);
+                }
+                
+                if (data.success) {
+                    displayProvisioningResult(data);
+                } else {
+                    displayError(data);
+                }
+            } catch (error) {
+                displayError({ error: error.message });
+            } finally {
+                document.getElementById('loadingIndicator').style.display = 'none';
+                button.disabled = false;
+            }
+        });
+        
+        function displaySteps(steps) {
+            const stepsContainer = document.getElementById('steps');
+            stepsContainer.innerHTML = '';
+            
+            steps.forEach(step => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = `step ${step.status}`;
+                
+                let stepContent = `<div class="step-title">${step.step}</div>`;
+                
+                if (step.data) {
+                    stepContent += '<div class="step-data">';
+                    Object.entries(step.data).forEach(([key, value]) => {
+                        stepContent += `${key}: ${value}<br>`;
+                    });
+                    stepContent += '</div>';
+                }
+                
+                if (step.error) {
+                    stepContent += `<div class="step-data" style="color: red;">Error: ${step.error}</div>`;
+                    if (step.code) {
+                        stepContent += `<div class="step-data" style="color: red;">Code: ${step.code}</div>`;
+                    }
+                }
+                
+                stepDiv.innerHTML = stepContent;
+                stepsContainer.appendChild(stepDiv);
+            });
+        }
+        
+        function displayProvisioningResult(data) {
+            document.getElementById('outputContent').style.display = 'block';
+            
+            // Display metadata
+            const metadataGrid = document.getElementById('metadataGrid');
+            metadataGrid.innerHTML = '';
+            
+            const metadataItems = [
+                { label: 'Device ID', value: data.deviceId },
+                { label: 'Thing Name', value: data.metadata.thingName },
+                { label: 'Certificate ID', value: data.metadata.certificateId },
+                { label: 'Certificate ARN', value: data.metadata.certificateArn },
+                { label: 'IoT Endpoint', value: data.metadata.iotEndpoint },
+                { label: 'Provisioned At', value: new Date().toISOString() }
+            ];
+            
+            metadataItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'metadata-item';
+                div.innerHTML = `
+                    <div class="metadata-label">${item.label}</div>
+                    <div class="metadata-value">${item.value || 'N/A'}</div>
+                `;
+                metadataGrid.appendChild(div);
+            });
+            
+            // Display certificates
+            document.getElementById('certificatePem').textContent = data.certificates.certificatePem;
+            document.getElementById('privateKey').textContent = data.certificates.privateKey;
+            document.getElementById('publicKey').textContent = data.certificates.publicKey;
+            document.getElementById('rootCA').textContent = data.certificates.rootCA;
+        }
+        
+        function displayError(data) {
+            document.getElementById('errorContent').style.display = 'block';
+            document.getElementById('errorMessage').innerHTML = `
+                <strong>Provisioning Failed</strong><br>
+                ${data.error}<br>
+                ${data.code ? `Code: ${data.code}` : ''}
+            `;
+        }
+        
+        function downloadCertificate(type) {
+            if (!provisioningData || !provisioningData.certificates) return;
+            
+            let content, filename;
+            
+            switch(type) {
+                case 'certificate':
+                    content = provisioningData.certificates.certificatePem;
+                    filename = `${provisioningData.deviceId}-certificate.pem`;
+                    break;
+                case 'privateKey':
+                    content = provisioningData.certificates.privateKey;
+                    filename = `${provisioningData.deviceId}-private.key`;
+                    break;
+                case 'publicKey':
+                    content = provisioningData.certificates.publicKey;
+                    filename = `${provisioningData.deviceId}-public.key`;
+                    break;
+                case 'rootCA':
+                    content = provisioningData.certificates.rootCA;
+                    filename = 'AmazonRootCA1.pem';
+                    break;
+            }
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+        
+        // Load config on page load
+        loadConfig();
+    </script>
+</body>
+</html>

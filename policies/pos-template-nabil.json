@@ -1,0 +1,41 @@
+{
+  "Parameters": {
+    "SerialNumber": { "Type": "String" },
+    "VerCode": { "Type": "String", "Default": "" },
+    "DeviceVersion": { "Type": "String", "Default": "" },
+    "Category": { "Type": "String", "Default": "POS" },
+    "Organization": { "Type": "String", "Default": "nabil" },
+    "AWS::IoT::Certificate::Id": { "Type": "String" }
+  },
+  "Resources": {
+    "thing": {
+      "Type": "AWS::IoT::Thing",
+      "Properties": {
+        "ThingName": {
+          "Fn::Join": ["-", ["POS", "Nabil", { "Ref": "SerialNumber" }]]
+        },
+        "ThingTypeName": "POS-Device",
+        "ThingGroups": ["nabil-bank-devices"],
+        "AttributePayload": {
+          "SerialNumber": { "Ref": "SerialNumber" },
+          "VerCode": { "Ref": "VerCode" },
+          "DeviceVersion": { "Ref": "DeviceVersion" },
+          "Category": { "Ref": "Category" }
+        }
+      }
+    },
+    "certificate": {
+      "Type": "AWS::IoT::Certificate",
+      "Properties": {
+        "CertificateId": { "Ref": "AWS::IoT::Certificate::Id" },
+        "Status": "ACTIVE"
+      }
+    },
+    "policy": {
+      "Type": "AWS::IoT::Policy",
+      "Properties": {
+        "PolicyName": "nabil-bank-device-policy"
+      }
+    }
+  }
+}

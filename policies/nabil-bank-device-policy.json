@@ -1,0 +1,33 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "iot:Connect",
+      "Resource": "arn:aws:iot:eu-north-1:217473543014:client/${iot:Connection.Thing.ThingName}"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "iot:Publish",
+      "Resource": [
+        "arn:aws:iot:eu-north-1:217473543014:topic/pospaytms/nabil/d2s/heartbeat/${iot:Connection.Thing.ThingName}",
+        "arn:aws:iot:eu-north-1:217473543014:topic/pospaytms/nabil/d2s/transaction/${iot:Connection.Thing.ThingName}",
+        "arn:aws:iot:eu-north-1:217473543014:topic/pospaytms/nabil/d2s/event_ack/${iot:Connection.Thing.ThingName}"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "iot:Subscribe",
+      "Resource": [
+        "arn:aws:iot:eu-north-1:217473543014:topicfilter/pospaytms/nabil/s2d/events/${iot:Connection.Thing.ThingName}"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "iot:Receive",
+      "Resource": [
+        "arn:aws:iot:eu-north-1:217473543014:topic/pospaytms/nabil/s2d/events/${iot:Connection.Thing.ThingName}"
+      ]
+    }
+  ]
+}
